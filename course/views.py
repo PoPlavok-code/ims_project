@@ -1,27 +1,45 @@
-from rest_framework import viewsets
-from rest_framework import generics
+from rest_framework import viewsets, generics
+from rest_framework.permissions import IsAuthenticated
 from .models import Course, Lesson
 from .serializers import CourseSerializer, LessonSerializer
+from .permissions import IsOwnerOrModerator
 
 
-# ===== КУРСЫ: через ViewSet (всё в одном) =====
 class CourseViewSet(viewsets.ModelViewSet):
     queryset = Course.objects.all()
     serializer_class = CourseSerializer
+    permission_classes = [IsAuthenticated, IsOwnerOrModerator]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.request.user.groups.filter(name='moderators').exists():
+            return qs
+        return qs.filter(owner=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
 
 
-# ===== УРОКИ: через Generic-классы (по операциям) =====
-
-# GET /lessons/  — список уроков
-# POST /lessons/ — создать урок
 class LessonListCreateAPIView(generics.ListCreateAPIView):
-    queryset = Lesson.objects.all()
     serializer_class = LessonSerializer
+    permission_classes = [IsAuthenticated, IsOwnerOrModerator]
+
+    def get_queryset(self):
+        qs = Lesson.objects.all()
+        if self.request.user.groups.filter(name='moderators').exists():
+            return qs
+        return qs.filter(owner=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
 
 
-# GET /lessons/<id>/  — один урок
-# PUT /lessons/<id>/  — изменить урок
-# DELETE /lessons/<id>/ — удалить урок
 class LessonRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = Lesson.objects.all()
     serializer_class = LessonSerializer
+    permission_classes = [IsAuthenticated, IsOwnerOrModerator]
+
+    def get_queryset(self):
+        qs = Lesson.objects.all()
+        if self.request.user.groups.filter(name='moderators').exists():
+            return qs
+        return qs.filter(owner=self.request.user)

@@ -45,3 +45,12 @@ class Lesson(models.Model):
 
     def __str__(self):
         return self.title
+
+class CourseSubscription(models.Model):
+    user = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='course_subscriptions')
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name='subscribers')
+
+    class Meta:
+        unique_together = ('user', 'course')
+        verbose_name = "Подписка на курс"
+        verbose_name_plural = "Подписки на курсы"

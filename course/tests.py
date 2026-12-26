@@ -164,3 +164,53 @@ def test_lessons_pagination(api_client, owner_user, course):
     assert len(r.data["results"]) == 10
     assert r.data["next"] is not None
     assert len(api_client.get("/api/lessons/?page_size=5").data["results"]) == 5
+
+
+import pytest
+from unittest.mock import patch
+from rest_framework_simplejwt.tokens import RefreshToken
+
+
+def _auth(client, user):
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(user).access_token}")
+
+
+@pytest.mark.django_db
+def test_create_payment_returns_url(api_client, owner_user, course):
+    _auth(api_client, owner_user)
+    with patch("course.payments_views.stripe_service.create_product", return_value={"id": "prod_1", "name": course.title}), \
+         patch("course.payments_views.stripe_service.create_price", return_value={"id": "price_1", "unit_amount": 1000}), \
+         patch("course.payments_views.stripe_service.create_checkout_session", return_value={"id": "cs_1", "url": "https://checkout.stripe.com/pay/cs_1"}):
+        r = api_client.post(f"/api/payments/create/{course.id}/")
+    assert r.status_code == 200
+    assert r.data["url"] == "https://checkout.stripe.com/pay/cs_1"
+    assert r.data["session_id"] == "cs_1"
+
+
+
+
+
+@pytest.mark.django_db
+def test_create_payment_returns_url(api_client, owner_user, course):
+    auth(api_client, owner_user)
+    with patch("course.payments_views.stripe_service.create_product",
+               return_value={"id": "prod_1", "name": course.title}), \
+         patch("course.payments_views.stripe_service.create_price",
+               return_value={"id": "price_1", "unit_amount": 1000}), \
+         patch("course.payments_views.stripe_service.create_checkout_session",
+               return_value={"id": "cs_1", "url": "https://checkout.stripe.com/pay/cs_1"}):
+        r = api_client.post(f"/api/payments/create/{course.id}/")
+    assert r.status_code == 200
+    assert r.data["url"] == "https://checkout.stripe.com/pay/cs_1"
+    assert r.data["session_id"] == "cs_1"
+
+
+@pytest.mark.django_db
+def test_create_payment_course_not_found(api_client, owner_user):
+    auth(api_client, owner_user)
+    assert api_client.post("/api/payments/create/999999/").status_code == 404
+
+
+@pytest.mark.django_db
+def test_create_payment_requires_auth(api_client, course):
+    assert api_client.post(f"/api/payments/create/{course.id}/").status_code == 401

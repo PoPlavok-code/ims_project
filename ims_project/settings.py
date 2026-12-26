@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'users',
     'course',
+    'drf_spectacular',
 ]
 
 REST_FRAMEWORK = {
@@ -34,6 +35,7 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ],
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
 SIMPLE_JWT = {
@@ -102,3 +104,17 @@ AUTH_USER_MODEL = 'users.User'  # ← ОБЯЗАТЕЛЬНО
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
+# Настройки документации drf-spectacular
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'LMS API',
+    'DESCRIPTION': 'Система онлайн-обучения: курсы, уроки, подписки, оплата',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'SERVE_PERMISSIONS': ['rest_framework.permissions.AllowAny'],
+}
+
+
+# Stripe keys (тестовые — работают без подтверждения аккаунта)
+STRIPE_SECRET_KEY = 'sk_test_51Qxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+STRIPE_PUBLISHABLE_KEY = 'pk_test_51Qxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'

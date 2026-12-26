@@ -7,6 +7,7 @@ from .paginators import CustomPagination
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+from drf_spectacular.utils import extend_schema, OpenApiResponse
 
 
 class CourseViewSet(viewsets.ModelViewSet):
@@ -34,6 +35,7 @@ class LessonListCreateAPIView(generics.ListCreateAPIView):
     serializer_class = LessonSerializer
     permission_classes = [IsAuthenticated, IsOwnerOrModerator]
     pagination_class = CustomPagination
+
     def get_queryset(self):
         qs = Lesson.objects.all()
         if self.request.user.groups.filter(name='moderators').exists():
@@ -47,7 +49,6 @@ class LessonListCreateAPIView(generics.ListCreateAPIView):
 class LessonRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = LessonSerializer
     permission_classes = [IsAuthenticated, IsOwnerOrModerator]
-    pagination_class = CustomPagination
 
     def get_queryset(self):
         qs = Lesson.objects.all()
@@ -58,7 +59,12 @@ class LessonRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):
 
 class CourseSubscriptionView(APIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = CourseSerializer
 
+    @extend_schema(
+        summary="Оформить подписку на курс",
+        responses={201: OpenApiResponse(description="Подписка оформлена")},
+    )
     def post(self, request, course_id):
         course = Course.objects.get(id=course_id)
         _, created = CourseSubscription.objects.get_or_create(
@@ -69,6 +75,10 @@ class CourseSubscriptionView(APIView):
             return Response({"detail": "Подписка оформлена."}, status=status.HTTP_201_CREATED)
         return Response({"detail": "Вы уже подписаны."}, status=status.HTTP_400_BAD_REQUEST)
 
+    @extend_schema(
+        summary="Отписаться от курса",
+        responses={204: OpenApiResponse(description="Подписка удалена")},
+    )
     def delete(self, request, course_id):
         course = Course.objects.get(id=course_id)
         deleted, _ = CourseSubscription.objects.filter(
